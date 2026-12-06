@@ -23,7 +23,7 @@ Main findings:
 
 * Fine-tuning a pretrained network beats classical features, a scratch CNN, and frozen ResNet-50 or DINOv2 features. Training the last one or two ResNet stages is enough.
 * Mixup and stronger weight decay did not help. A three-seed ensemble with test-time augmentation added about 3 points.
-* On the 68 classes and 284 test images used by Chow and Reyes-Aldasoro (2022), the final model reaches 87.7% top-1, against their reported 69.4%. My reimplementation of their Random Forest scores 73.6% on the same images.
+* On the 68 classes and 284 test images used by Chow and Reyes-Aldasoro (2022), the final model reaches 87.7% top-1, against their reported 69.4%. My reimplementation of their Random Forest scores 73.59% on the same images.
 * On museum photos, every model drops to between 7% and 15% top-1.
 * Part of the drop comes from the data: each Kaggle class shows a narrow range of colors (Kaggle topaz is pale blue, Kaggle spinel is black). A stone's measured color distance from its class's training images correlates with how low the model ranks the true class (Spearman rho = 0.40, p = 0.003). The rest of the drop is not explained by this study.
 
@@ -45,7 +45,7 @@ gemstone-recognition/
 │   └── color_distance.py        measures each museum stone's color distance from its class
 ├── data/
 │   ├── splits/                  train.csv, dev.csv, test.csv
-│   └── museum/                  museum test set: photos/, labels.csv, manifest.csv
+│   └── museum/                  museum test set: labels.csv, manifest.csv (photos withheld)
 ├── results/
 │   ├── midterm/                 midterm metrics, LaTeX tables, figures
 │   └── final/                   final metrics, tables, figures, per-stone museum results
@@ -61,7 +61,7 @@ Model weights are not in the repo because of their size.
 * **Kaggle Gemstones Images** by Daria Chemkaeva: https://www.kaggle.com/datasets/lsind18/gemstones-images
   About 3,200 images in 87 classes, with a provided train and test folder. According to the dataset description, most images were collected from minerals.net and rasavgems.com.
 * **Split.** The provided test folder is the test set. A stratified 15% of the training folder (random seed 467) is the dev set. This gives 2,427 train, 429 dev, and 363 test images. The exact file lists are in `data/splits/`.
-* **Museum test set.** 57 photos of 54 cut stones on display in the Robert Procop Gem and Mineral Hall, Natural History Museum of Los Angeles County, labeled from the display cards. Used only for testing. See `data/museum/README.md`.
+* **Museum test set.** 57 photos of 54 cut stones on display in the Robert Procop Gem and Mineral Hall, Natural History Museum of Los Angeles County, labeled from the display cards. Used only for testing. The photos are not in this public repository while museum permission is pending; available on request. See `data/museum/README.md`.
 
 ## How to reproduce
 
@@ -81,12 +81,14 @@ python scripts/make_splits.py
 
 **3. Final experiments** (Colab T4 GPU, about 1 to 1.5 hours):
 
+The museum photos are not public (see `data/museum/README.md`), so without them the museum evaluation cannot be rerun; the per-stone results are in `results/final/`. All Kaggle experiments run as described.
+
 1. Zip the museum test set: in `data/museum/`, select `photos` and `labels.csv` (and `viewpoint`, if you have it), and compress them into `museum.zip`. The viewpoint photos are not in git because they still contain location data; without them the notebook skips the viewpoint test and everything else runs the same.
 2. Open `notebooks/gemstone_final.ipynb` in Colab, choose a T4 GPU, and Run all.
 3. Allow Google Drive access when asked (trained models are saved there, so a disconnect does not lose them), then upload `museum.zip` with the upload button that appears under the cell.
 4. The `results.zip` it downloads matches `results/final/`.
 
-**4. Color distance analysis** (minutes, no GPU, needs step 1 and `results/final/museum_per_stone.csv`):
+**4. Color distance analysis** (minutes, no GPU, needs step 1, `results/final/museum_per_stone.csv`, and the museum photos):
 
 ```
 python scripts/color_distance.py
@@ -101,4 +103,4 @@ It writes `results/final/color_distance.csv` and `results/final/color_distance_k
 * [x] Proposal
 * [x] Midterm report: baselines, scratch CNN, and ResNet-50 transfer learning
 * [x] Final experiments: freezing depth, regularization, ensemble + TTA, DINOv2, museum test set, color distance analysis
-* [ ] Final report: submit
+* [x] Final report: submit
