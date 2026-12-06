@@ -7,6 +7,7 @@ A small real-world test set, to check whether a model trained on web images stil
 * 57 photos of 54 cut stones from 22 Kaggle classes.
 * Stones on public display in the Robert Procop Gem and Mineral Hall, Natural History Museum of Los Angeles County, photographed with an iPhone, without flash, through the case glass (November 2026).
 * Labels come from the museum's display cards.
+* The photos are not included in this public repository while permission from the Natural History Museum of Los Angeles County is pending. `labels.csv` and `manifest.csv` describe every photo, and the report describes the set in detail. The photos are available from the author on request.
 
 | Stones per class | Classes |
 |---|---|
@@ -20,7 +21,7 @@ A small real-world test set, to check whether a model trained on web images stil
 
 | Path | In git | Contents |
 |---|---|---|
-| `photos/` | yes | the test set: cropped, resized, EXIF removed |
+| `photos/` | no | the test set: cropped, resized, EXIF removed (withheld pending museum permission) |
 | `labels.csv` | yes | one row per photo in `photos/` (written by the build script) |
 | `manifest.csv` | yes | the hand-written input to the build script |
 | `viewpoint/` | no | side views of 4 stones, for the viewpoint test (optional when rerunning) |
@@ -28,7 +29,7 @@ A small real-world test set, to check whether a model trained on web images stil
 | `reference/` | no | stones with no Kaggle class, such as phenakite and phosphophyllite |
 | `cards/` | no | photos of display cards and label panels, kept as label evidence |
 
-The folders marked "no" are listed in `.gitignore`, because the original photos carry location data.
+The folders marked "no" are listed in `.gitignore`. The original photos in `raw/`, `viewpoint/`, and `cards/` carry location data, and `photos/` is withheld until the museum gives permission.
 
 ## How the photos were chosen
 
@@ -64,4 +65,4 @@ The folders marked "no" are listed in `.gitignore`, because the original photos 
    python scripts/build_museum_set.py
    ```
 
-   It renames each photo to `<object_id>_<type>_a<NN>.jpg`, resizes the longer side to 1024 pixels, removes EXIF data (including GPS), writes `photos/` and `labels.csv`, and warns about any `kaggle_class` not found in `data/splits/train.csv`.
+   It renames each photo to `<object_id>_<type>_a<NN>.jpg`, resizes the longer side to 1024 pixels, removes EXIF data (including GPS), writes `photos/` and `labels.csv`, and warns about any `kaggle_class` not found in `data/splits/train.csv`. 
