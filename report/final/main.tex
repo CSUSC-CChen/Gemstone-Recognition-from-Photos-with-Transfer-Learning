@@ -227,9 +227,9 @@ I first grouped the stones by eye into \TypN{} with a familiar color and \AtyN{}
 
 Fine-tuning a pretrained ResNet-50 is the best of the methods I tried for gemstone classification from web images. Training the last one or two stages is enough, regularization did not close the train-dev gap, and a three-seed ensemble with TTA raised test accuracy to \FinalTest\%. On my own photos of \NMusStones{} museum stones, the same model was right on only \MusCorrect{}. Part of the reason is in the data: each Kaggle class shows one typical color, and the model relies on color as a shortcut. Measured color distance from the training images correlates moderately with the model's errors ($\rho=\RhoFive$). A high benchmark score here partly reflects one typical color per class, which is a narrower task than identifying a gem. Future work should collect training images that cover each mineral's full color range and test on real photos from the start.
 
-{\raggedright\textbf{Code and data.} All code, data splits, museum photos and labels, results, and run instructions are in the project repository:\\
+{\raggedright\textbf{Code and data.} All code, data splits, museum photo labels and descriptions, results, and run instructions are in the project repository:\\
 \url{\RepoURL}\\
-The notebooks \texttt{gemstone\_midterm.ipynb} and \texttt{gemstone\_final.ipynb} reproduce every number in this report on a Colab T4 GPU.\par}
+The notebooks \texttt{gemstone\_midterm.ipynb} and \texttt{gemstone\_final.ipynb} reproduce every number in this report on a Colab T4 GPU. The museum photos are withheld while permission from the museum is pending, so the museum results can be rerun only with the photos, which are available on request.\par}
 
 \bibliography{main}
 \bibliographystyle{icml2021}
