@@ -1,0 +1,237 @@
+%%%%%%%% CSCI 467 PROJECT FINAL REPORT %%%%%%%%
+%%%%%%%% Built on the CSCI 467 template (adapted from ICML 2021) %%%%%%%%
+%
+% Numbers come from two results folders:
+%   results/final/     written by notebooks/gemstone_final.ipynb
+%   results/midterm/   written by notebooks/gemstone_midterm.ipynb
+% The report looks for them next to this file (e.g. on Overleaf) or in the
+% repo layout (report/final/main.tex -> ../../results/...).
+
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs}
+\PassOptionsToPackage{hyphens}{url}\usepackage{hyperref}
+\def\UrlBreaks{\do\-\do\/}
+
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+\usepackage[accepted]{icml2021}
+
+% ---------- Results from the notebooks ----------
+\IfFileExists{results/final/macros.tex}{\def\ResultsRoot{results}}{\def\ResultsRoot{../../results}}
+\def\FinalDir{\ResultsRoot/final}
+\def\MidDir{\ResultsRoot/midterm}
+\input{\MidDir/macros.tex}
+\input{\FinalDir/macros.tex}
+% Two decimals for four values that otherwise round to the same number as another value
+\renewcommand{\EnsDevPlain}{83.68}\renewcommand{\FinalFOneTest}{83.67}
+\renewcommand{\ChowRFSixEight}{73.59}\newcommand{\RFFamTest}{73.55}
+\newcommand{\fillin}[1]{\textcolor{red}{[#1]}}
+\newcommand{\resultfig}[2]{\IfFileExists{\FinalDir/#2}{\includegraphics[width=#1]{\FinalDir/#2}}{\fbox{missing \texttt{\detokenize{#2}}}}}
+\newcommand{\RepoURL}{https://github.com/CSUSC-CChen/Gemstone-Recognition-from-Photos-with-Transfer-Learning}
+
+\renewcommand{\topfraction}{0.9}\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.1}\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.85}
+
+% Museum color grouping (Section 6), computed from museum_per_stone.csv
+\newcommand{\TypN}{28}\newcommand{\AtyN}{26}
+% Color distance (scripts/color_distance.py, results/final/color_distance_k.csv)
+\newcommand{\RhoFive}{0.40}\newcommand{\PFive}{0.003}\newcommand{\RhoOne}{0.49}\newcommand{\RhoTen}{0.38}
+\newcommand{\TypTopOne}{17.9}\newcommand{\TypTopFive}{60.7}
+\newcommand{\AtyTopFive}{19.2}
+
+% Fewer hyphenated line breaks in the narrow columns.
+\hyphenpenalty=4000
+\exhyphenpenalty=4000
+\tolerance=2000
+\emergencystretch=1.5em
+\frenchspacing
+
+% Abstract uses the full column width (the template indents it like a quote).
+\makeatletter
+\renewenvironment{abstract}{\centerline{\large\bf Abstract}\vspace{0.04in}\par}{\par\vskip 0.12in}
+\makeatother
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{Gemstone Recognition from Photos with Transfer Learning}
+\icmltitlerunning{Gemstone Recognition from Photos with Transfer Learning}
+
+\begin{icmlauthorlist}
+\icmlauthor{Cindy Chen}{}
+\end{icmlauthorlist}
+
+\vskip 0.3in
+]
+
+\ifdefined\QuickRunWarning
+  \textcolor{red}{\textbf{These numbers come from a QUICK smoke-test run. Rerun the notebook with QUICK = False.}}
+\fi
+
+\begin{abstract}
+I classify gemstones into \NClasses{} types from a single photo, using the Kaggle Gemstones Images dataset. Fine-tuning an ImageNet-pretrained ResNet-50 beats a Random Forest on color and texture features, a CNN trained from scratch, and frozen ResNet-50 and DINOv2 features. A freezing-depth ablation shows that training the last stage or two is enough, and mixup and stronger weight decay do not help. Averaging three seeds with test-time augmentation gives the final model, which reaches \FinalTest\% top-1 and \FinalTopFiveTest\% top-5 test accuracy. To check whether this holds outside the dataset, I photographed \NMusStones{} cut stones from \NMusClasses{} classes at the Natural History Museum of Los Angeles County. On these photos every model tested on them collapses to between 7\% and 15\% top-1 accuracy. One cause is that each Kaggle class covers a narrow range of colors: Kaggle topaz is pale blue and Kaggle spinel is black, while the museum shows golden topaz and red spinel. A stone's measured color distance from the training images of its class correlates with how low the model ranks the true class (Spearman $\rho=\RhoFive$, $p=\PFive$). The correlation is moderate, so color coverage explains only part of the failure.
+\end{abstract}
+
+
+\section{Introduction}
+
+This project identifies a gemstone from a single RGB photo. The output is one of \NClasses{} types, such as amethyst or alexandrite, plus a top-five shortlist, because many gems look alike. Such a tool could give buyers and hobbyists a quick check before a gemologist's lab tests.
+
+The midterm report compared feature-based baselines, a small CNN trained from scratch, and an ImageNet-pretrained ResNet-50 \citep{he2016deep}. Fine-tuning the last two ResNet stages worked best. For the final report I refine that model and test it far more strictly:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item A \textbf{freezing-depth ablation} and two \textbf{regularizers} (mixup and weight decay), aimed at the midterm's large train-dev gap.
+\item A \textbf{seed ensemble with test-time augmentation} (TTA) as the final model, and a \textbf{frozen DINOv2} comparison.
+\item A \textbf{real-world test set} of \NMusStones{} stones (\NMusPhotos{} photos) from the Natural History Museum of Los Angeles County.
+\item A \textbf{second round of error analysis} on dev errors, Grad-CAM maps, and every museum stone.
+\end{itemize}
+
+The final model reaches \FinalTest\% top-1 test accuracy, about 3 points above the same architecture with one seed. On the museum photos, it gets only \MusCorrect{} of \NMusStones{} stones right. The discussion traces part of this gap to how the dataset was collected.
+
+\section{Related Work}
+
+\citet{chow2022gemstone} classified 68 of the Kaggle categories. A Random Forest \citep{breiman2001random} on RGB histograms and local binary patterns \citep{ojala2002multiresolution} reached 69.4\% accuracy and beat three gemologists, while ResNets with only the last layer retrained did worse. \citet{freire2022gemstone} fine-tuned InceptionV3 on all 87 classes and reached 72\%, and traced most errors to look-alike groups such as golden beryl, yellow sapphire, and chrysoberyl. \citet{judixon2023gemstone} reached about 98\% with a scratch CNN, but on 12 classes with about 2,000 images each. None of these papers tested on photos from outside the dataset.
+
+Models that do well on a benchmark often drop on new photos of the same classes, even when the new photos are collected the same way \citep{recht2019imagenet}. One cause is shortcut learning, where a network relies on a simple cue that happens to predict the label in the training data \citep{geirhos2020shortcut}. Section~\ref{sec:discussion} shows that color is such a cue here. My refinements use mixup \citep{zhang2018mixup}, deep ensembles \citep{lakshminarayanan2017ensembles}, DINOv2 features \citep{oquab2024dinov2}, and Grad-CAM \citep{selvaraju2017gradcam}.
+
+\section{Dataset and Evaluation}
+
+\textbf{Kaggle data.} The Gemstones Images dataset \citep{lsind18gemstones} has a training folder of \NTrainFull{} web images and a test folder of \NTest{} images in \NClasses{} classes. According to the dataset description, most images were collected from two websites, minerals.net and rasavgems.com. I hold out a stratified 15\% of the training folder as a dev set (seed 467), giving \NTrain{} training and \NDev{} dev images, the same split as the midterm. All choices are made on dev, and the test folder is used once at the end.
+
+\textbf{Museum test set.} I photographed cut stones on display in the Robert Procop Gem and Mineral Hall with an iPhone, without flash, through the case glass. I kept cut stones whose card names a Kaggle class, skipped rough crystals, stones with no matching class, and photos too blurry or blocked to use, and cropped each photo to the stone. This gives \NMusPhotos{} photos of \NMusStones{} stones in \NMusClasses{} classes, with 1 to 6 stones per class. Labels come from the display cards. For 6 stones the card names only ``sapphire'' or ``ruby and sapphire'', so I assigned the color class (blue, pink, purple, yellow) by eye. Since three stones have two photos, I average the predicted probabilities over all photos of a stone and score each stone once. The museum set is used only for testing.
+
+\textbf{Metrics.} I report top-1 accuracy, top-5 accuracy, and macro F1. I also report \emph{family accuracy}, which counts a prediction as right if it falls in the same mineral family as the truth (for example, any garnet species for a garnet). This separates real mistakes from confusions between overlapping labels such as almandine and pyrope. With \NDev{} dev images, one image is worth 0.23 points; with \NMusStones{} museum stones, one stone is worth 1.9 points.
+
+\section{Methods}
+
+\textbf{Baselines from the midterm.} A Random Forest on 614 color and texture features (RGB and hue-saturation histograms plus multi-scale LBP), following \citet{chow2022gemstone}, and a 1.2M-parameter CNN trained from scratch on $128\times128$ inputs. The Random Forest is retrained here with the midterm settings so it can also be scored on the museum photos.
+
+\textbf{ResNet-50 transfer learning.} I replace the ImageNet output layer with dropout and a new \NClasses{}-way layer. Inputs are $224\times224$ center crops. Training uses AdamW with a one-cycle schedule, label smoothing of 0.1, random resized crops, flips, and rotations, and keeps the epoch with the best dev accuracy. The new layer uses learning rate $10^{-3}$, and any fine-tuned backbone layers use $10^{-4}$. Frozen layers keep their ImageNet batch-norm statistics.
+
+\textbf{Refinement 1: freezing depth.} I train five versions that differ only in which ResNet stages learn: none (a linear probe), \texttt{layer4}, \texttt{layer3}--\texttt{4} (the midterm setting), \texttt{layer2}--\texttt{4}, and the full network.
+
+\textbf{Refinement 2: regularization.} The fine-tuned midterm model nearly memorized the training set, with an 18-point gap between training and dev accuracy. On the best depth I try mixup with $\alpha=0.2$, which trains on blends of two images and their labels \citep{zhang2018mixup}, weight decay of 0.05 instead of $10^{-4}$, and both together.
+
+\textbf{Refinement 3: ensemble and TTA.} I train the best setting with three random seeds and average their predicted probabilities. TTA also averages over the eight combinations of 90-degree rotations and a horizontal flip, since a cut stone looks valid at any orientation. TTA is kept only because it helped on dev.
+
+\textbf{Comparison: frozen DINOv2.} DINOv2 ViT-B/14 \citep{oquab2024dinov2} is a self-supervised transformer whose frozen features are known to work well with linear classifiers. I train logistic regression on its 768-dimensional features, with the regularization strength tuned on dev. This tests whether a stronger frozen backbone can replace fine-tuning.
+
+\begin{table}[t]
+\caption{Dev results for the ResNet-50 refinements (\%). Gap is training accuracy minus dev accuracy over the last five epochs.}
+\label{tab:ablation}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{lcc}
+\toprule
+Setting & Dev top-1 & Gap \\
+\midrule
+Linear probe (frozen) & \DepthLinDev & \DepthLinGap \\
+Train \texttt{layer4} & \DepthFourDev & \DepthFourGap \\
+Train \texttt{layer3-4} (midterm) & \textbf{\DepthThreeFourDev} & \DepthThreeFourGap \\
+Train \texttt{layer2-4} & \DepthTwoFourDev & \DepthTwoFourGap \\
+Full fine-tuning & \DepthFullDev & \DepthFullGap \\
+\midrule
+\texttt{layer3-4} + mixup & \RegMixDev & --$^{*}$ \\
+\texttt{layer3-4} + weight decay 0.05 & \RegWDDev & \RegWDGap \\
+\texttt{layer3-4} + both & \RegMixWDDev & --$^{*}$ \\
+\midrule
+3 seeds (83.2, 82.5, 83.4), averaged & \EnsDevPlain & -- \\
+3 seeds + TTA (final model) & \textbf{\EnsDevTTA} & -- \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+{\footnotesize $^{*}$With mixup, training accuracy is measured on blended images, so the gap is not comparable.}
+\vskip -0.1in
+\end{table}
+
+\begin{table*}[t]
+\caption{Test results (\%). Museum scores are per stone, with probabilities averaged over a stone's photos. ``Card'' leaves out the 6 stones whose color class I assigned by eye. The scratch CNN was not rerun on museum photos.}
+\label{tab:final}
+\vskip 0.1in
+\begin{center}
+\begin{small}
+\begin{tabular}{lccc|cccc}
+\toprule
+ & \multicolumn{3}{c|}{Kaggle test (\NTest{} images)} & \multicolumn{4}{c}{Museum (\NMusStones{} stones)} \\
+Method & Top-1 & Top-5 & Family & Top-1 & Top-5 & Family & Card \\
+\midrule
+Random Forest (color + LBP) & 69.7 & 95.0 & \RFFamTest & 7.4 & 35.2 & 13.0 & 8.3 \\
+Small CNN from scratch (midterm) & \CNNTest & \CNNTopFiveTest & -- & -- & -- & -- & -- \\
+DINOv2 linear probe & 69.4 & 89.3 & 74.9 & 14.8 & 37.0 & 18.5 & 16.7 \\
+ResNet-50 linear probe & 67.5 & 89.8 & 72.7 & 14.8 & 35.2 & 14.8 & 12.5 \\
+ResNet-50, \texttt{layer3-4} fine-tuned, 1 seed & 81.3 & 95.9 & 84.6 & 13.0 & 37.0 & 14.8 & 12.5 \\
+\textbf{Final: 3 seeds + TTA} & \textbf{84.3} & \textbf{96.7} & \textbf{87.3} & 9.3 & 40.7 & 11.1 & 10.4 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.1in
+\end{table*}
+
+\section{Experiments}
+
+\textbf{Freezing depth.} Table~\ref{tab:ablation} shows that almost all of the gain comes from training the last stage. Unfreezing \texttt{layer4} lifts dev accuracy from \DepthLinDev\% to \DepthFourDev\%. Unfreezing more stages changes it by at most 1.8 points, which is within the noise of a 429-image dev set. Full fine-tuning (\DepthFullDev\%) does not beat the midterm setting (\DepthThreeFourDev\%), so I kept \texttt{layer3}--\texttt{4}. This fits the view that early layers learn general edges and colors that transfer as they are, while the last stage holds ImageNet object parts that must be relearned \citep{yosinski2014transferable}.
+
+\textbf{Regularization did not help.} The train-dev gap stays between 17 and 21 points at every depth. Weight decay of 0.05 left dev accuracy unchanged, and mixup lowered it by 2.3 points, or 3.7 with weight decay as well. One likely reason is that mixup blends the colors of two stones, and color is the strongest cue for this task, so the blended images teach color combinations that never occur. The gap seems to come from having about 28 images per class rather than from a regularization setting.
+
+\textbf{Ensembling and TTA helped.} The three seeds differ by up to 0.9 points on dev. Training also varies from run to run, which is consistent with the single-seed rerun of the midterm setting scoring \MidTestF\% on test against 79.6\% in the midterm report. Averaging the seeds gives \EnsDevPlain\%, and adding TTA gives \EnsDevTTA\%. On test, the final model reaches \FinalTest\% top-1, \FinalTopFiveTest\% top-5, and \FinalFOneTest\% macro F1 (Table~\ref{tab:final}), 3 points above a single fine-tuned network and 14.6 points above the Random Forest. Compared with the single network, it fixes \FixedVsMid{} dev images and breaks \NewVsMid{}.
+
+\textbf{Frozen DINOv2 is not enough.} DINOv2 features reach \DinoTest\% on test. That beats frozen ResNet-50 features (\LinTestF\%) and ties the Random Forest, but stays 12 to 15 points below fine-tuning. A stronger frozen backbone does not remove the need to adapt the network to gems.
+
+\textbf{Comparison with prior work.} \citet{chow2022gemstone} used 68 of the 87 classes and 284 test images, which is Kaggle's test folder restricted to those classes, so I can score my models on the same \NChowTest{} images. Keeping only the 68 classes' scores, my final model reaches \ChowFinalSixEight\% top-1 and \ChowFinalSixEightTopFive\% top-5, against their best result of 69.4\% and 96.5\%. With all 87 classes still allowed as predictions, it reaches \ChowFinalEightSeven\%. My Random Forest, which follows their method, scores \ChowRFSixEight\% on the same images. Their training set was smaller because they removed poorly segmented images, so the comparison is close but not exact.
+
+\textbf{The museum test set.} Every method collapses on the museum photos (Table~\ref{tab:final}). The final model gets \MusCorrect{} of \NMusStones{} stones right (\MusFinal\%), and the best methods reach only 14.8\%. Top-5 accuracy stays between 35\% and 41\%. The differences between methods amount to 2 to 4 stones and are not meaningful at this sample size. In particular, I do not read the final model's lower museum top-1 as a real loss; its top-5 is the highest. The 6 stones whose color I assigned by eye do not change the picture: without them the final model scores \MusFinalCardExact\% (column ``Card'').
+
+\textbf{Viewpoint.} I also took side views of \ViewN{} stones. All four were already wrong from the top, so this test cannot show whether the angle matters.
+
+\begin{figure*}[t]
+\centering
+\resultfig{\textwidth}{fig_museum_examples.pdf}
+\caption{Museum stones and the final model's predictions. T is the card label, P the prediction, and rank the position of the true class among the 87 scores (green means correct). Rows follow the by-eye grouping of Section~\ref{sec:discussion}. Top row: stones whose color appears in their Kaggle class. Bottom row: stones whose color does not, such as golden topaz, faceted yellow fluorite, blue tourmaline, and red spinel.}
+\label{fig:museum}
+\end{figure*}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{Why the museum photos fail: each class is one color.} Looking through the Kaggle training folders explains many museum errors. Since most images come from two websites, each class shows only one common look of its mineral. Topaz images are almost all pale blue, zircon images are blue, every spinel training image is black, tourmaline images are only pink to red, and fluorite images are purple-and-green banded tumbled stones. The museum shows the rarest versions of the same minerals: sherry, golden, pink, and colorless topaz, brown and green zircon, red and blue spinel, blue tourmaline, and a faceted yellow fluorite. The model has learned color as a shortcut for the label \citep{geirhos2020shortcut}. The predictions follow the colors: golden topaz is called diaspore, red spinel rhodolite, and blue tourmaline alexandrite (Figure~\ref{fig:museum}). Peridot shows the same effect in a milder form. Kaggle peridot is the common yellow-green, the museum stones are a deeper green, and three of the four are predicted as chrome diopside, a deep green class.
+
+\textbf{Measuring the color effect.} This explanation came after I saw the museum results, so I tested it with a measurement. For each image I take the middle 50\% of a center crop, drop white and light-gray background pixels, and compute the median color in CIELAB, where straight-line distance roughly matches perceived color difference. A museum stone's color distance is the mean distance to the $K=5$ nearest training images of its class. Across the \NMusStones{} stones, color distance correlates with the rank of the true class (Spearman $\rho=\RhoFive$, $p=\PFive$), and the result is similar with $K=1$ ($\rho=\RhoOne$) and $K=10$ ($\rho=\RhoTen$). Splitting at the median distance, the closer half has 4 correct stones and a median true-class rank of 6, and the farther half has 1 correct stone and a median rank of 12. Color coverage is a real factor, but a moderate one.
+
+I first grouped the stones by eye into \TypN{} with a familiar color and \AtyN{} without. That grouping made the effect look stronger (none of the \AtyN{} correct), but it agrees with the measured median split on only 31 of \NMusStones{} stones, so I do not rely on it.
+
+\textbf{Other causes.} Even the closer half is far below the \FinalTest\% on Kaggle test images, and this study does not separate the remaining causes. Their errors are near misses between classes that share a color. Mogok blue sapphire is called benitoite, tanzanite is called blue sapphire, and both purple sapphires are called amethyst, each with the true class second. Case lighting, glass reflections, and the phone's white balance may shift colors enough to cross these narrow boundaries; the emerald, for example, came out teal on camera. Cut and pattern also differ: Kaggle fluorite is banded tumbled stones, while the museum fluorite is a faceted single-color stone, which a color measure cannot capture. Some pairs, such as blue sapphire and tanzanite, are hard to separate from any photo.
+
+\textbf{Where the model looks.} Grad-CAM \citep{selvaraju2017gradcam} maps on museum stones (Figure~\ref{fig:gradcam}) highlight bright facets and the stone's edge, not the background, the stand, or leftover card text. The model looks at the right object and reads the wrong color.
+
+\begin{figure*}[t]
+\centering
+\resultfig{\textwidth}{fig_gradcam.pdf}
+\caption{Grad-CAM maps of one fine-tuned ResNet-50 on museum stones. The first four are correct and the last four are wrong. Attention falls on the stone's facets and edges.}
+\label{fig:gradcam}
+\end{figure*}
+
+\textbf{Second round of dev error analysis.} The final model makes \DevErrorsF{} errors on \NDev{} dev images, down from 72 for the single network. In a random sample of 24 errors, the true class is in the top five \ErrTopFiveF\% of the time, and \ErrSameFamF\% stay within one mineral family. The most confused pairs are almandine and pyrope (3 errors), then topaz and zircon, pyrope and spessartite, iolite and purple sapphire, citrine and yellow sapphire, golden beryl and citrine, aquamarine and zircon, and aquamarine and topaz (2 each). Two midterm patterns remain. Garnet species are still confused with each other, and the sampled errors include a garnet red predicted as pyrope and an andradite predicted as tsavorite. Same-color pairs also remain. The new confusions among topaz, zircon, and aquamarine fit the museum finding exactly: in this dataset, all three classes are pale blue. Family accuracy on test is \FinalFamTest\%, 3 points above top-1, so merging garnet species would remove only a small part of the remaining error.
+
+\textbf{What would help.} The museum results point to data, not architecture. Each class needs examples of all the colors its mineral comes in, so images should be collected to cover each mineral's color range. Training with color jitter would make the model rely less on exact color, but it would also blur the cue that separates many classes, so more varied data is the better fix. Photos taken in realistic conditions, like the museum set, would also help as a training source. For pairs that a photo cannot separate, a top-5 shortlist is a more honest output than a single answer.
+
+\textbf{Limitations.} The museum set has \NMusStones{} stones, so its accuracies carry wide uncertainty. One person labeled it from display cards, and 6 color labels were assigned by eye. The museum shows rare specimens, which exaggerates the color problem compared with stones a typical buyer would photograph. The color analysis is post-hoc: the hypothesis came after the museum results. The color measure is also crude. It removes only light backgrounds, so dark backgrounds and dark photos pull the median toward black (a red spinel measures close to the black Kaggle spinels), and it ignores pattern and cut. Its settings were fixed before running it and not tuned afterwards. I also planned at the midterm to crop each image to the stone and train at higher resolution; I did not complete these, and I replaced merged-garnet accuracy with family accuracy.
+
+\section{Conclusion}
+
+Fine-tuning a pretrained ResNet-50 is the best of the methods I tried for gemstone classification from web images. Training the last one or two stages is enough, regularization did not close the train-dev gap, and a three-seed ensemble with TTA raised test accuracy to \FinalTest\%. On my own photos of \NMusStones{} museum stones, the same model was right on only \MusCorrect{}. Part of the reason is in the data: each Kaggle class shows one typical color, and the model relies on color as a shortcut. Measured color distance from the training images correlates moderately with the model's errors ($\rho=\RhoFive$). A high benchmark score here partly reflects one typical color per class, which is a narrower task than identifying a gem. Future work should collect training images that cover each mineral's full color range and test on real photos from the start.
+
+{\raggedright\textbf{Code and data.} All code, data splits, museum photos and labels, results, and run instructions are in the project repository:\\
+\url{\RepoURL}\\
+The notebooks \texttt{gemstone\_midterm.ipynb} and \texttt{gemstone\_final.ipynb} reproduce every number in this report on a Colab T4 GPU.\par}
+
+\bibliography{main}
+\bibliographystyle{icml2021}
+
+\end{document}

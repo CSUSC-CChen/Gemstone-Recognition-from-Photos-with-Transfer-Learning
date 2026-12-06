@@ -1,0 +1,5 @@
+object_id,true,top_pred,top_conf_true,side_pred,side_conf_true
+alexandrite_museum01,Alexandrite,Spinel,0.035,Onyx Black,0.033
+tourmaline_museum02,Tourmaline,Alexandrite,0.002,Alexandrite,0.001
+zircon_museum01,Zircon,Almandine,0.003,Quartz Smoky,0.001
+topaz_museum02,Topaz,Sapphire Blue,0.003,Sapphire Blue,0.006

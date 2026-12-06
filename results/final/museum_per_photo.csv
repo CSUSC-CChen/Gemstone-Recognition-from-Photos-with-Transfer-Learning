@@ -1,0 +1,58 @@
+file,object_id,kaggle_class,pred,conf
+topaz_museum01_faceted_a01.jpg,topaz_museum01,Topaz,Zircon,0.274
+topaz_museum02_faceted_a01.jpg,topaz_museum02,Topaz,Sapphire Blue,0.57
+topaz_museum02_faceted_a02.jpg,topaz_museum02,Topaz,Sapphire Blue,0.709
+topaz_museum03_faceted_a01.jpg,topaz_museum03,Topaz,Kunzite,0.434
+topaz_museum04_faceted_a01.jpg,topaz_museum04,Topaz,Diaspore,0.311
+topaz_museum05_faceted_a01.jpg,topaz_museum05,Topaz,Amethyst,0.341
+topaz_museum06_faceted_a01.jpg,topaz_museum06,Topaz,Danburite,0.528
+peridot_museum01_faceted_a01.jpg,peridot_museum01,Peridot,Chrome Diopside,0.742
+peridot_museum02_faceted_a01.jpg,peridot_museum02,Peridot,Hiddenite,0.308
+peridot_museum03_faceted_a01.jpg,peridot_museum03,Peridot,Chrome Diopside,0.818
+peridot_museum04_faceted_a01.jpg,peridot_museum04,Peridot,Chrome Diopside,0.856
+zircon_museum01_faceted_a01.jpg,zircon_museum01,Zircon,Almandine,0.271
+zircon_museum02_faceted_a01.jpg,zircon_museum02,Zircon,Sphene,0.278
+zircon_museum03_faceted_a01.jpg,zircon_museum03,Zircon,Chrome Diopside,0.662
+zircon_museum04_faceted_a01.jpg,zircon_museum04,Zircon,Scapolite,0.261
+zircon_museum05_faceted_a01.jpg,zircon_museum05,Zircon,Dumortierite,0.193
+zircon_museum06_faceted_a01.jpg,zircon_museum06,Zircon,Onyx Black,0.476
+spinel_museum01_faceted_a01.jpg,spinel_museum01,Spinel,Amethyst,0.223
+spinel_museum02_faceted_a01.jpg,spinel_museum02,Spinel,Benitoite,0.209
+spinel_museum03_faceted_a01.jpg,spinel_museum03,Spinel,Bixbite,0.24
+spinel_museum04_faceted_a01.jpg,spinel_museum04,Spinel,Rhodolite,0.284
+spessartite_museum01_faceted_a01.jpg,spessartite_museum01,Spessartite,Spessartite,0.178
+spessartite_museum01_faceted_a02.jpg,spessartite_museum01,Spessartite,Almandine,0.285
+spessartite_museum02_faceted_a01.jpg,spessartite_museum02,Spessartite,Andalusite,0.306
+spessartite_museum03_faceted_a01.jpg,spessartite_museum03,Spessartite,Quartz Smoky,0.207
+spessartite_museum04_faceted_a01.jpg,spessartite_museum04,Spessartite,Andalusite,0.165
+sapphire_blue_museum01_faceted_a01.jpg,sapphire_blue_museum01,Sapphire Blue,Sapphire Blue,0.243
+sapphire_blue_museum02_faceted_a01.jpg,sapphire_blue_museum02,Sapphire Blue,Benitoite,0.28
+sapphire_blue_museum03_faceted_a01.jpg,sapphire_blue_museum03,Sapphire Blue,Sapphire Blue,0.394
+sapphire_blue_museum04_faceted_a01.jpg,sapphire_blue_museum04,Sapphire Blue,Sodalite,0.374
+sapphire_yellow_museum01_faceted_a01.jpg,sapphire_yellow_museum01,Sapphire Yellow,Diaspore,0.469
+sapphire_yellow_museum02_faceted_a01.jpg,sapphire_yellow_museum02,Sapphire Yellow,Diaspore,0.227
+sapphire_yellow_museum03_faceted_a01.jpg,sapphire_yellow_museum03,Sapphire Yellow,Pyrite,0.339
+sapphire_purple_museum01_faceted_a01.jpg,sapphire_purple_museum01,Sapphire Purple,Amethyst,0.395
+sapphire_purple_museum02_faceted_a01.jpg,sapphire_purple_museum02,Sapphire Purple,Amethyst,0.289
+sapphire_pink_museum01_faceted_a01.jpg,sapphire_pink_museum01,Sapphire Pink,Amethyst,0.342
+sapphire_pink_museum02_faceted_a01.jpg,sapphire_pink_museum02,Sapphire Pink,Bixbite,0.282
+ruby_museum01_faceted_a01.jpg,ruby_museum01,Ruby,Ruby,0.36
+ruby_museum02_faceted_a01.jpg,ruby_museum02,Ruby,Bixbite,0.4
+aquamarine_museum01_faceted_a01.jpg,aquamarine_museum01,Aquamarine,Zircon,0.354
+aquamarine_museum02_faceted_a01.jpg,aquamarine_museum02,Aquamarine,Sapphire Blue,0.248
+aquamarine_museum02_faceted_a02.jpg,aquamarine_museum02,Aquamarine,Onyx Black,0.485
+morganite_museum01_faceted_a01.jpg,morganite_museum01,Morganite,Rhodonite,0.327
+morganite_museum02_faceted_a01.jpg,morganite_museum02,Morganite,Scapolite,0.271
+tourmaline_museum01_faceted_a01.jpg,tourmaline_museum01,Tourmaline,Almandine,0.692
+tourmaline_museum02_faceted_a01.jpg,tourmaline_museum02,Tourmaline,Alexandrite,0.196
+amethyst_museum01_faceted_a01.jpg,amethyst_museum01,Amethyst,Amethyst,0.723
+amethyst_museum02_faceted_a01.jpg,amethyst_museum02,Amethyst,Amethyst,0.882
+chrysoberyl_museum01_faceted_a01.jpg,chrysoberyl_museum01,Chrysoberyl,Diaspore,0.496
+chrysoberyl_museum02_faceted_a01.jpg,chrysoberyl_museum02,Chrysoberyl,Andalusite,0.161
+alexandrite_museum01_faceted_a01.jpg,alexandrite_museum01,Alexandrite,Spinel,0.214
+tsavorite_museum01_faceted_a01.jpg,tsavorite_museum01,Tsavorite,Chrome Diopside,0.28
+fluorite_museum01_faceted_a01.jpg,fluorite_museum01,Fluorite,Sphene,0.179
+kunzite_museum01_faceted_a01.jpg,kunzite_museum01,Kunzite,Scapolite,0.188
+spodumene_museum01_faceted_a01.jpg,spodumene_museum01,Spodumene,Alexandrite,0.306
+emerald_museum01_faceted_a01.jpg,emerald_museum01,Emerald,Chrysocolla,0.105
+tanzanite_museum01_faceted_a01.jpg,tanzanite_museum01,Tanzanite,Sapphire Blue,0.761

@@ -1,0 +1,18 @@
+\begin{tabular}{lcccc}
+\toprule
+Setting & Top-1 & Top-5 & F1 & Gap \\
+\midrule
+Linear probe (all frozen) & 65.3 & 90.0 & 63.8 & 20.4 \\
+Train layer4 & 81.4 & 97.4 & 80.5 & 19.4 \\
+Train layer3-4 (midterm) & 83.2 & 97.0 & 82.5 & 17.3 \\
+Train layer2-4 & 82.3 & 97.2 & 82.2 & 17.8 \\
+Full fine-tuning & 82.8 & 97.2 & 82.5 & 18.9 \\
+\midrule
+Train layer3-4 (midterm) + Mixup 0.2 & 80.9 & 97.7 & 80.8 & -31.6 \\
+Train layer3-4 (midterm) + Weight decay 0.05 & 83.2 & 96.5 & 82.6 & 17.8 \\
+Train layer3-4 (midterm) + Mixup 0.2 + weight decay 0.05 & 79.5 & 96.5 & 78.9 & -30.7 \\
+\midrule
+Ensemble of 3 seeds & 83.7 & 98.4 & 83.3 & -- \\
+Ensemble + TTA & 86.2 & 98.1 & 85.5 & -- \\
+\bottomrule
+\end{tabular}
